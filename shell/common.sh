@@ -12,6 +12,10 @@ if [ -d "$HOME/.local/bin" ]; then
   esac
 fi
 
+# Some tools read VISUAL before EDITOR, so set both.
+export EDITOR=vim
+export VISUAL=vim
+
 # Git aliases
 alias g-b="git branch"
 alias g='git branch && git status -sb'
