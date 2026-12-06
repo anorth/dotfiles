@@ -2,13 +2,8 @@
 
 Customizations and scripts for **Linux dev containers**.
 
-Agent skills live in a separate public catalog,
-[anorth/agent-skills](https://github.com/anorth/agent-skills). This installer
-clones that repo and links its skills into `~/.agents/skills/` and
-`~/.claude/skills/` so Cursor and Claude Code both see them. Others can install
-the skills alone with `npx skills add anorth/agent-skills`. Oh-my-zsh is fetched
-the same way, into `~/.oh-my-zsh`, for VMs and containers that use the `~/.zshrc`
-from this repo.
+Oh-my-zsh is fetched into `~/.oh-my-zsh` for VMs and containers that use the
+`~/.zshrc` from this repo.
 
 ## Scope
 
@@ -18,8 +13,7 @@ check to be safe, it doesn't belong here.
 
 So macOS-specific tooling stays on the development machine and out of this repo,
 and where a config exists in both places it is allowed to differ. `git/gitconfig`
-is the worked example. The skills catalog is not container-only; it is a
-separate repo that this installer happens to consume.
+is the worked example.
 
 Public repo: **no secrets, ever.** No tokens, keys, `.netrc`, `.aws`, or `.ssh`
 contents. Machine-specific secrets belong in the environment, not here.
@@ -56,7 +50,7 @@ kept the same way. A VM with no `~/.zshrc` gets the link.
 | `bin/` | Scripts, linked into `~/.local/bin` |
 | `git/` | Container-flavoured git config and global ignore |
 | `shell/` | `common.sh` (bash and zsh), linked to `~/.config/shell/common.sh`. `zshrc` linked to `~/.zshrc` when that file is absent |
-| `install.sh` | Links repo contents into `$HOME`; also fetches agent-skills and oh-my-zsh |
+| `install.sh` | Links repo contents into `$HOME`; also fetches oh-my-zsh |
 
 `shell/common.sh` prepends `~/.local/bin` to `PATH` when that directory exists
 and is not already listed. zsh does not add it on its own. A Linux login
@@ -88,38 +82,15 @@ its own.
 The installer does not change the login shell. A VM needs `zsh` installed before
 this `~/.zshrc` runs.
 
-`bin/gflow` needs `python3`. This repo's own container installs it with the
-`ghcr.io/devcontainers/features/python:1` feature (`installTools` off — we only
-need the interpreter). Other projects that want gflow should declare the same
-feature, or already have Python in their image.
+`bin/gflow` needs `python3`. Dev container projects that use it can declare
+`ghcr.io/devcontainers/features/python:1` with `installTools` set to `false`
+or use an image that already includes Python.
 
-### External repos
+### Oh-my-zsh
 
-`install.sh` fetches the checkouts in its `REPOS` list. For each entry: if it
-names a sibling directory and that directory next to this repo is a git
-checkout, use that (the working copy you edit, for example
-`/Users/me/Projects/agent-skills` beside `/Users/me/Projects/dotfiles`).
-Otherwise clone `--depth 1` into the home path. Either checkout is then
-fast-forwarded with `git pull --ff-only` before anything is linked from it. A
-dirty tree is left alone. Any other pull failure is reported and that pull is
-skipped. The rest of the install still runs.
-
-| Home path | Sibling | Repo |
-| --- | --- | --- |
-| `~/agent-skills` | `agent-skills` | [anorth/agent-skills](https://github.com/anorth/agent-skills) |
-| `~/.oh-my-zsh` | none | [ohmyzsh/ohmyzsh](https://github.com/ohmyzsh/ohmyzsh) |
-
-Oh-my-zsh has no sibling. `shell/zshrc` expects `~/.oh-my-zsh`, including when a
-dev container image already cloned it there.
-
-Each skill is then linked into `~/.agents/skills/` (Cursor and other agents that
-follow that convention) and `~/.claude/skills/` (Claude Code). Both dests point
-at the catalog checkout, so edits are live. Per-skill links mean machine-local
-skills can sit alongside catalog ones. Re-running removes a catalog symlink
-when its skill directory is gone. Anything else in those directories stays.
-The installer does not use `npx skills`:
-that CLI copies into `~/.agents/skills/` rather than linking back to a local
-checkout, which would break the sibling-edit loop.
+`install.sh` shallow-clones oh-my-zsh into `~/.oh-my-zsh`. It fast-forwards
+an existing clean checkout and reports a dirty checkout or a failed pull
+before continuing. `shell/zshrc` uses that path.
 
 ## Dev containers
 
@@ -173,27 +144,6 @@ from `devcontainer.json` instead:
 
 ### Testing changes to the installer
 
-This repo has its own dev container, which installs from the mounted workspace
-rather than from a clone so that uncommitted changes can be exercised. Open the
-folder in a container, or from the command line:
-
-```sh
-devcontainer up --workspace-folder .         # create and start, runs postCreateCommand
-devcontainer exec --workspace-folder . zsh   # interactive shell inside it
-```
-
-Prefix both with `npx -y @devcontainers/cli` if the CLI isn't installed globally
-(`npm install -g @devcontainers/cli`).
-
-`exec` drops you into `/workspaces/dotfiles` as `vscode`, the same place and user
-the editor gives you. Reaching in with `docker exec` needs
-`-u vscode -w /workspaces/dotfiles` to match.
-
-Re-running `up` reuses an existing container, which is fast but ignores changes to
-`devcontainer.json`; add `--remove-existing-container` to force a rebuild. There
-is no `down` subcommand, so tear down through docker, matching on the label the
-CLI stamps on containers it creates:
-
-```sh
-docker rm -f $(docker ps -aq --filter label=devcontainer.local_folder="$PWD")
-```
+From a Linux development environment, run `./install.sh --dry-run` from the
+working checkout to preview its changes. Run `./install.sh` to apply them in
+that environment.

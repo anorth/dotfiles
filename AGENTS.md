@@ -4,11 +4,6 @@ Linux-only customizations for development environments including VMs and
 dev containrs. Contains scripts and a container-flavoured git config.
 See `README.md` for layout and install, `TODO.md` for planned work.
 
-Agent skills are not in this repo. They live in
-[anorth/agent-skills](https://github.com/anorth/agent-skills). `install.sh`
-clones or reuses that catalog and links each skill into `~/.agents/skills/`
-and `~/.claude/skills/`.
-
 ## Constraints
 
 - **Do not commit or push** unless the user explicitly asks. Propose the message
